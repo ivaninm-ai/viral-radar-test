@@ -137,45 +137,69 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<script>
+/* 主题:light(默认)/ dark / system,存在 localStorage 'vr-theme',整个网站共用 */
+(function () {
+  var KEY = 'vr-theme', root = document.documentElement, pref = 'light';
+  try { pref = localStorage.getItem(KEY) || 'light'; } catch (e) {}
+  var mq = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+  function apply() {
+    var dark = pref === 'dark' || (pref === 'system' && mq && mq.matches);
+    root.setAttribute('data-theme', dark ? 'dark' : 'light');
+    root.setAttribute('data-theme-pref', pref);
+  }
+  function changed() { apply(); document.dispatchEvent(new Event('themechange')); }
+  apply();
+  window.vrTheme = {
+    get: function () { return pref; },
+    set: function (v) { pref = v; try { localStorage.setItem(KEY, v); } catch (e) {} changed(); }
+  };
+  if (mq && mq.addEventListener) mq.addEventListener('change', function () { if (pref === 'system') changed(); });
+  window.addEventListener('storage', function (e) { if (e.key === KEY) { pref = e.newValue || 'light'; changed(); } });
+})();
+</script>
 <title>__BRAND__</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #0a0d13;
-    --card: #11151d;
-    --card-hi: #151a24;
-    --border: #1d2430;
-    --border-hi: #2c3546;
-    --text: #e8ecf3;
-    --muted: #8a94a6;
-    --faint: #5b6577;
-    --accent: #5ea1ff;
-    --green: #3fd68f;
-    --orange: #f0a33f;
-    --pink: #ff6b9d;
-    --red: #ff5c5c;
-    --fire1: #ff8a3d;
-    --fire2: #ff4d6d;
+    color-scheme: light;
+    --bg: #f5f6fa; --card: #ffffff; --card-hi: #f2f4f8; --border: #e1e5ed; --border-hi: #c8d0dd;
+    --text: #151b26; --muted: #586276; --faint: #8a93a4; --accent: #2563eb; --green: #11905a;
+    --orange: #c2690b; --pink: #d6336c; --red: #d92d2d; --fire1: #ff8a3d; --fire2: #ff4d6d; --hot: #e0561f;
+    --header-bg: rgba(245,246,250,.88); --inset: #f5f6fa; --embed: #eceff5;
+    --shim-a: #eceff5; --shim-b: #f8f9fc; --scroll: #c8d0dd; --scroll-hi: #a9b3c3; --ghost: #b3bccb;
+    --cnt-bg: rgba(21,27,38,.06); --shadow: rgba(30,40,60,.13); --overlay: rgba(245,246,250,.92);
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0a0d13; --card: #11151d; --card-hi: #151a24; --border: #1d2430; --border-hi: #2c3546;
+    --text: #e8ecf3; --muted: #8a94a6; --faint: #5b6577; --accent: #5ea1ff; --green: #3fd68f;
+    --orange: #f0a33f; --pink: #ff6b9d; --red: #ff5c5c; --fire1: #ff8a3d; --fire2: #ff4d6d; --hot: #ff7a4d;
+    --header-bg: rgba(10,13,19,.86); --inset: #0c0f16; --embed: #080b10;
+    --shim-a: #0b0e15; --shim-b: #121826; --scroll: #232c3b; --scroll-hi: #2c3546; --ghost: #2c3546;
+    --cnt-bg: rgba(255,255,255,.06); --shadow: rgba(0,0,0,.45); --overlay: rgba(6,8,12,.88);
+  }
+  :root {
     --font: 'Inter', -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
     --disp: 'Space Grotesk', 'Inter', -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html { scrollbar-color: #232c3b var(--bg); }
+  html { scrollbar-color: var(--scroll) var(--bg); }
   body { background: var(--bg); color: var(--text); font-family: var(--font);
     -webkit-font-smoothing: antialiased; }
   ::selection { background: rgba(94,161,255,.3); }
   ::-webkit-scrollbar { width: 10px; height: 10px; }
   ::-webkit-scrollbar-track { background: var(--bg); }
-  ::-webkit-scrollbar-thumb { background: #232c3b; border-radius: 8px; }
-  ::-webkit-scrollbar-thumb:hover { background: #2c3546; }
+  ::-webkit-scrollbar-thumb { background: var(--scroll); border-radius: 8px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--scroll-hi); }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
 
   .ic { width: 14px; height: 14px; stroke: currentColor; stroke-width: 2;
     stroke-linecap: round; stroke-linejoin: round; fill: none; flex: none; }
 
-  header { position: sticky; top: 0; z-index: 50; background: rgba(10,13,19,.86);
+  header { position: sticky; top: 0; z-index: 50; background: var(--header-bg);
     backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
     border-bottom: 1px solid var(--border); padding: 13px 20px 12px; }
   .hrow { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; max-width: 1440px; margin: 0 auto; }
@@ -207,13 +231,15 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   .btn.on { border-color: var(--accent); color: var(--accent); background: rgba(94,161,255,.08); }
 
   .tabs { display: flex; gap: 7px; flex-wrap: wrap; max-width: 1440px; margin: 12px auto 0; }
+  .trow { display: flex; align-items: flex-start; gap: 10px; max-width: 1440px; margin: 12px auto 0; }
+  .trow .tabs { flex: 1; margin: 0; }
   .tab { display: inline-flex; align-items: center; gap: 7px; background: var(--card);
     border: 1px solid var(--border); border-radius: 999px; padding: 6.5px 14px;
     font-size: 13px; color: var(--muted); cursor: pointer; user-select: none;
     transition: border-color .18s, background .18s, color .18s, transform .18s; }
   .tab:hover { border-color: var(--border-hi); color: var(--text); }
   .tab .cnt { font-family: var(--disp); font-weight: 600; font-size: 11px;
-    background: rgba(255,255,255,.06); padding: 1.5px 7.5px; border-radius: 99px;
+    background: var(--cnt-bg); padding: 1.5px 7.5px; border-radius: 99px;
     font-variant-numeric: tabular-nums; }
   .tab.on { color: var(--text);
     background: linear-gradient(135deg, rgba(255,138,61,.15), rgba(255,77,109,.15));
@@ -241,7 +267,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     transition: transform .22s cubic-bezier(.2,.7,.3,1), border-color .22s, box-shadow .22s;
     animation: fadeUp .45s cubic-bezier(.2,.7,.3,1) both; }
   .card:hover { transform: translateY(-3px); border-color: var(--border-hi);
-    box-shadow: 0 12px 32px rgba(0,0,0,.45); }
+    box-shadow: 0 12px 32px var(--shadow); }
   .card.outlier::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
     background: linear-gradient(90deg, var(--fire1), var(--fire2)); z-index: 2; }
   .card[draggable] { cursor: grab; }
@@ -249,17 +275,17 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   .card.saved { border-color: var(--green); }
   @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
-  .embed { position: relative; width: 100%; aspect-ratio: 4/5; background: #080b10; }
+  .embed { position: relative; width: 100%; aspect-ratio: 4/5; background: var(--embed); }
   .embed iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
   .embed .ph { position: absolute; inset: 0; display: grid; place-items: center;
-    background: linear-gradient(110deg, #0b0e15 8%, #121826 18%, #0b0e15 33%);
+    background: linear-gradient(110deg, var(--shim-a) 8%, var(--shim-b) 18%, var(--shim-a) 33%);
     background-size: 200% 100%; animation: shimmer 1.5s linear infinite; }
-  .embed .ph .ic { width: 30px; height: 30px; color: #2a3342; stroke-width: 1.6; }
+  .embed .ph .ic { width: 30px; height: 30px; color: var(--ghost); stroke-width: 1.6; }
   @keyframes shimmer { to { background-position-x: -200%; } }
 
   .meta { padding: 13px 15px 14px; display: flex; flex-direction: column; gap: 9px; }
   .row1 { display: flex; align-items: center; gap: 7px; font-size: 13px; flex-wrap: wrap; }
-  .handle { color: #3a4456; cursor: grab; display: inline-flex; }
+  .handle { color: var(--ghost); cursor: grab; display: inline-flex; }
   .handle .ic { width: 13px; height: 13px; }
   .who { font-weight: 600; color: var(--accent); text-decoration: none; }
   .who:hover { text-decoration: underline; }
@@ -272,14 +298,14 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   .date { margin-left: auto; color: var(--faint); font-size: 11px; font-variant-numeric: tabular-nums; }
 
   .nums { display: flex; gap: 6px; flex-wrap: wrap; }
-  .num { display: inline-flex; align-items: center; gap: 5px; background: #0c0f16;
+  .num { display: inline-flex; align-items: center; gap: 5px; background: var(--inset);
     border: 1px solid var(--border); border-radius: 9px; padding: 5px 9px;
     font-size: 11px; color: var(--muted); }
   .num .ic { width: 11.5px; height: 11.5px; }
   .num b { font-family: var(--disp); color: var(--text); font-size: 12.5px; font-weight: 600;
     font-variant-numeric: tabular-nums; }
   .num.hot { border-color: rgba(255,122,77,.35); }
-  .num.hot .ic, .num.hot b { color: #ff7a4d; }
+  .num.hot .ic, .num.hot b { color: var(--hot); }
   .num.x { border-color: rgba(240,163,63,.35); }
   .num.x .ic, .num.x b { color: var(--orange); }
   .num.er .ic, .num.er b { color: var(--green); }
@@ -306,7 +332,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   .status.s拍摄中 { color: var(--orange); border-color: rgba(240,163,63,.5); }
   .status.s已处理 { color: var(--green); border-color: rgba(63,214,143,.5); }
   .status.s跳过 { color: var(--red); border-color: rgba(255,92,92,.5); }
-  .abtn { display: inline-flex; align-items: center; gap: 5px; background: #0c0f16;
+  .abtn { display: inline-flex; align-items: center; gap: 5px; background: var(--inset);
     color: var(--muted); border: 1px solid var(--border); border-radius: 9px;
     padding: 6px 10px; font-size: 11.5px; font-family: var(--font); cursor: pointer;
     text-decoration: none; transition: color .18s, border-color .18s, transform .1s; }
@@ -322,16 +348,25 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
   .empty { color: var(--faint); text-align: center; padding: 70px 0; display: flex;
     flex-direction: column; align-items: center; gap: 12px; font-size: 14px; }
-  .empty .ic { width: 34px; height: 34px; stroke-width: 1.5; color: #2c3546; }
+  .empty .ic { width: 34px; height: 34px; stroke-width: 1.5; color: var(--ghost); }
 
   footer { color: var(--faint); font-size: 11px; text-align: center; padding: 22px; }
 
   #toast { position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%) translateY(8px);
     background: var(--card-hi); border: 1px solid var(--border-hi); border-radius: 11px;
     padding: 11px 20px; font-size: 13px; display: none; z-index: 99; opacity: 0;
-    box-shadow: 0 12px 32px rgba(0,0,0,.5); transition: opacity .2s, transform .2s; }
+    box-shadow: 0 12px 32px var(--shadow); transition: opacity .2s, transform .2s; }
   #toast.show { display: block; opacity: 1; transform: translateX(-50%) translateY(0); }
 
+  .theme { display: inline-flex; gap: 2px; padding: 3px; background: var(--card);
+    border: 1px solid var(--border); border-radius: 10px; }
+  .theme button { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 28px;
+    border: 0; border-radius: 7px; background: transparent; color: var(--faint); cursor: pointer;
+    transition: color .18s, background .18s; }
+  .theme button:hover { color: var(--text); }
+  .theme button[aria-pressed="true"] { background: var(--card-hi); color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--border-hi); }
+  .theme .ic { width: 15px; height: 15px; }
   @media (prefers-reduced-motion: reduce) {
     * { animation: none !important; transition: none !important; }
   }
@@ -339,6 +374,9 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 </head>
 <body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></symbol>
   <symbol id="i-flame" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
   <symbol id="i-heart" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.29 1.51 4.04 3 5.5l7 7Z"/></symbol>
@@ -381,7 +419,13 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
     <a class="btn" href="team.html" target="_top" title="工作台"><svg class="ic"><use href="#i-users"/></svg>工作台</a>
   </div>
-  <div class="tabs" id="tabs"></div>
+  <div class="trow"><div class="tabs" id="tabs"></div>
+    <div class="theme" role="group" aria-label="主题">
+      <button type="button" data-t="light" title="浅色" aria-label="浅色"><svg class="ic"><use href="#i-sun"/></svg></button>
+      <button type="button" data-t="dark" title="深色" aria-label="深色"><svg class="ic"><use href="#i-moon"/></svg></button>
+      <button type="button" data-t="system" title="跟随系统" aria-label="跟随系统"><svg class="ic"><use href="#i-monitor"/></svg></button>
+    </div>
+  </div>
   <div class="chips" id="presets"></div>
   <div class="chips" id="trends"></div>
 </header>
@@ -669,6 +713,15 @@ if (TRENDS.length) {
 render();
 refreshStatuses();
 </script>
+<script>
+(function () {
+  var bs = document.querySelectorAll('.theme button');
+  function mark() { bs.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-t') === vrTheme.get())); }); }
+  bs.forEach(function (b) { b.addEventListener('click', function () { vrTheme.set(b.getAttribute('data-t')); }); });
+  document.addEventListener('themechange', mark);
+  mark();
+})();
+</script>
 </body>
 </html>
 """
@@ -680,26 +733,62 @@ TEAM_TEMPLATE = """<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<script>
+/* 主题:light(默认)/ dark / system,存在 localStorage 'vr-theme',整个网站共用 */
+(function () {
+  var KEY = 'vr-theme', root = document.documentElement, pref = 'light';
+  try { pref = localStorage.getItem(KEY) || 'light'; } catch (e) {}
+  var mq = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+  function apply() {
+    var dark = pref === 'dark' || (pref === 'system' && mq && mq.matches);
+    root.setAttribute('data-theme', dark ? 'dark' : 'light');
+    root.setAttribute('data-theme-pref', pref);
+  }
+  function changed() { apply(); document.dispatchEvent(new Event('themechange')); }
+  apply();
+  window.vrTheme = {
+    get: function () { return pref; },
+    set: function (v) { pref = v; try { localStorage.setItem(KEY, v); } catch (e) {} changed(); }
+  };
+  if (mq && mq.addEventListener) mq.addEventListener('change', function () { if (pref === 'system') changed(); });
+  window.addEventListener('storage', function (e) { if (e.key === KEY) { pref = e.newValue || 'light'; changed(); } });
+})();
+</script>
 <title>工作台</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg:#0a0d13; --card:#11151d; --card-hi:#151a24; --border:#1d2430; --border-hi:#2c3546;
-    --text:#e8ecf3; --muted:#8a94a6; --faint:#5b6577; --accent:#5ea1ff; --green:#3fd68f;
-    --orange:#f0a33f; --pink:#ff6b9d; --red:#ff5c5c; --fire1:#ff8a3d; --fire2:#ff4d6d;
+    color-scheme: light;
+    --bg: #f5f6fa; --card: #ffffff; --card-hi: #f2f4f8; --border: #e1e5ed; --border-hi: #c8d0dd;
+    --text: #151b26; --muted: #586276; --faint: #8a93a4; --accent: #2563eb; --green: #11905a;
+    --orange: #c2690b; --pink: #d6336c; --red: #d92d2d; --fire1: #ff8a3d; --fire2: #ff4d6d; --hot: #e0561f;
+    --header-bg: rgba(245,246,250,.88); --inset: #f5f6fa; --embed: #eceff5;
+    --shim-a: #eceff5; --shim-b: #f8f9fc; --scroll: #c8d0dd; --scroll-hi: #a9b3c3; --ghost: #b3bccb;
+    --cnt-bg: rgba(21,27,38,.06); --shadow: rgba(30,40,60,.13); --overlay: rgba(245,246,250,.92);
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0a0d13; --card: #11151d; --card-hi: #151a24; --border: #1d2430; --border-hi: #2c3546;
+    --text: #e8ecf3; --muted: #8a94a6; --faint: #5b6577; --accent: #5ea1ff; --green: #3fd68f;
+    --orange: #f0a33f; --pink: #ff6b9d; --red: #ff5c5c; --fire1: #ff8a3d; --fire2: #ff4d6d; --hot: #ff7a4d;
+    --header-bg: rgba(10,13,19,.86); --inset: #0c0f16; --embed: #080b10;
+    --shim-a: #0b0e15; --shim-b: #121826; --scroll: #232c3b; --scroll-hi: #2c3546; --ghost: #2c3546;
+    --cnt-bg: rgba(255,255,255,.06); --shadow: rgba(0,0,0,.45); --overlay: rgba(6,8,12,.88);
+  }
+  :root {
     --font:'Inter',-apple-system,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
     --disp:'Space Grotesk','Inter','PingFang SC','Microsoft YaHei',sans-serif;
   }
   * { box-sizing:border-box; margin:0; padding:0; }
   body { background:var(--bg); color:var(--text); font-family:var(--font); -webkit-font-smoothing:antialiased; }
   ::selection { background:rgba(94,161,255,.3); }
-  ::-webkit-scrollbar { width:10px; } ::-webkit-scrollbar-thumb { background:#232c3b; border-radius:8px; }
+  ::-webkit-scrollbar { width:10px; } ::-webkit-scrollbar-thumb { background:var(--scroll); border-radius:8px; }
   :focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:6px; }
   .ic { width:14px; height:14px; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; fill:none; flex:none; }
 
-  header { position:sticky; top:0; z-index:50; background:rgba(10,13,19,.86);
+  header { position:sticky; top:0; z-index:50; background:var(--header-bg);
     backdrop-filter:blur(14px); border-bottom:1px solid var(--border); padding:13px 20px; }
   .hrow { display:flex; flex-wrap:wrap; gap:10px; align-items:center; max-width:1200px; margin:0 auto; }
   .brand { display:flex; align-items:center; gap:10px; margin-right:auto; }
@@ -746,7 +835,7 @@ TEAM_TEMPLATE = """<!DOCTYPE html>
   .xb { font-family:var(--disp); font-weight:600; font-size:11px; color:var(--orange);
     border:1px solid rgba(240,163,63,.4); background:rgba(240,163,63,.07); border-radius:99px;
     padding:2px 8px; white-space:nowrap; }
-  .pill { display:inline-flex; align-items:center; gap:4px; background:#0c0f16; color:var(--muted);
+  .pill { display:inline-flex; align-items:center; gap:4px; background:var(--inset); color:var(--muted);
     border:1px solid var(--border); border-radius:9px; padding:5.5px 10px; font-size:11.5px;
     cursor:pointer; text-decoration:none; font-family:var(--font); transition:all .18s; white-space:nowrap; }
   .pill .ic { width:11px; height:11px; }
@@ -781,14 +870,14 @@ TEAM_TEMPLATE = """<!DOCTYPE html>
   #mission .mt .ic { color:var(--orange); }
   #mission .md { color:var(--muted); font-size:12.5px; margin-top:5px; line-height:1.6; }
   #mission .md b { color:var(--text); font-family:var(--disp); }
-  #overlay { position:fixed; inset:0; background:rgba(6,8,12,.88); backdrop-filter:blur(6px);
+  #overlay { position:fixed; inset:0; background:var(--overlay); backdrop-filter:blur(6px);
     z-index:200; display:none; place-items:center; }
   #overlay.show { display:grid; }
   .obox { background:var(--card); border:1px solid var(--border-hi); border-radius:18px;
     padding:28px 30px; width:min(92vw,380px); }
   .obox h2 { font-family:var(--disp); font-size:18px; margin-bottom:6px; }
   .obox p { color:var(--muted); font-size:13px; margin-bottom:16px; }
-  .obox input, .obox select { width:100%; background:#0c0f16; color:var(--text);
+  .obox input, .obox select { width:100%; background:var(--inset); color:var(--text);
     border:1px solid var(--border); border-radius:10px; padding:10px 13px; font-size:14px;
     font-family:var(--font); margin-bottom:11px; }
   .obox input:focus, .obox select:focus { border-color:var(--accent); outline:none; }
@@ -800,13 +889,25 @@ TEAM_TEMPLATE = """<!DOCTYPE html>
   #toast { position:fixed; bottom:26px; left:50%; transform:translateX(-50%) translateY(8px);
     background:var(--card-hi); border:1px solid var(--border-hi); border-radius:11px;
     padding:11px 20px; font-size:13px; display:none; z-index:300; opacity:0;
-    box-shadow:0 12px 32px rgba(0,0,0,.5); transition:opacity .2s, transform .2s; }
+    box-shadow:0 12px 32px var(--shadow); transition:opacity .2s, transform .2s; }
   #toast.show { display:block; opacity:1; transform:translateX(-50%) translateY(0); }
+  .theme { display: inline-flex; gap: 2px; padding: 3px; background: var(--card);
+    border: 1px solid var(--border); border-radius: 10px; }
+  .theme button { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 28px;
+    border: 0; border-radius: 7px; background: transparent; color: var(--faint); cursor: pointer;
+    transition: color .18s, background .18s; }
+  .theme button:hover { color: var(--text); }
+  .theme button[aria-pressed="true"] { background: var(--card-hi); color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--border-hi); }
+  .theme .ic { width: 15px; height: 15px; }
   @media (prefers-reduced-motion: reduce) { * { animation:none!important; transition:none!important; } }
 </style>
 </head>
 <body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></symbol>
   <symbol id="i-flame" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></symbol>
   <symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
   <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
@@ -823,6 +924,11 @@ TEAM_TEMPLATE = """<!DOCTYPE html>
     <div class="brand">
       <div class="mark"><svg class="ic"><use href="#i-flame"/></svg></div>
       <h1>工作台<small id="updated"></small></h1>
+    </div>
+    <div class="theme" role="group" aria-label="主题">
+      <button type="button" data-t="light" title="浅色" aria-label="浅色"><svg class="ic"><use href="#i-sun"/></svg></button>
+      <button type="button" data-t="dark" title="深色" aria-label="深色"><svg class="ic"><use href="#i-moon"/></svg></button>
+      <button type="button" data-t="system" title="跟随系统" aria-label="跟随系统"><svg class="ic"><use href="#i-monitor"/></svg></button>
     </div>
     <div class="me" id="meBtn" title="点击修改身份">
       <svg class="ic"><use href="#i-user"/></svg><span id="meLabel">未登记</span>
@@ -1122,6 +1228,15 @@ orderSections();
 renderMission();
 renderWork();
 refreshStatuses();
+</script>
+<script>
+(function () {
+  var bs = document.querySelectorAll('.theme button');
+  function mark() { bs.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-t') === vrTheme.get())); }); }
+  bs.forEach(function (b) { b.addEventListener('click', function () { vrTheme.set(b.getAttribute('data-t')); }); });
+  document.addEventListener('themechange', mark);
+  mark();
+})();
 </script>
 </body>
 </html>
