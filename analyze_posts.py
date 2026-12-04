@@ -12,11 +12,16 @@ Anthropic API when ANTHROPIC_API_KEY is set. (GitHub Models was retired on
 2026-07-30 and is no longer supported.)
 
 Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, GEMINI_API_KEY | ANTHROPIC_API_KEY
-     NICHE (default: 自媒体内容), GEMINI_MODEL (gemini-2.5-flash), POST_LIMIT (80)
+     GEMINI_MODEL (gemini-2.5-flash), POST_LIMIT (80)
+     NICHE (optional: only used when brand_voice.md has no 【我的生意】 section)
+
+Whose business the 改编角度 is written for comes from the 【我的生意】 section of
+brand_voice.md, which the install page builds from business-context.md.
 """
 
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -24,7 +29,7 @@ import urllib.parse
 import urllib.request
 
 SUPABASE_URL = (os.environ.get("SUPABASE_URL") or "").rstrip("/")
-NICHE = os.environ.get("NICHE") or "自媒体内容"
+NICHE = (os.environ.get("NICHE") or "").strip()
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
 # Google 会陆续下线旧的免费档模型(gemini-2.0-flash 已经没了)。
 # 遇到 404 就自动换下一个,不用改代码;想指定就设 GEMINI_MODEL 变量。
@@ -35,13 +40,43 @@ POST_LIMIT = int(os.environ.get("POST_LIMIT", "80"))
 FAIL_MARK = "(拆解失败)"
 SKIP_TR = ("(转录失败)", "(视频不可用)", "(无口播内容)")
 
+BRAND_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "brand_voice.md")
+
+
+def load_business():
+    """The 【我的生意】 section of brand_voice.md (= business-context.md), or "" if there is none."""
+    try:
+        txt = open(BRAND_PATH, encoding="utf-8").read()
+    except Exception:
+        return ""
+    txt = re.sub(r"<!--.*?-->", "", txt, flags=re.S)
+    m = re.search(r"^## *【我的生意】.*$", txt, flags=re.M)
+    if not m:
+        return ""
+    rest = txt[m.end():]
+    end = re.search(r"^## ", rest, flags=re.M)  # the student's own headings sit at ### or deeper
+    return (rest[:end.start()] if end else rest).strip()[:6000]
+
+
+BUSINESS = load_business()
+if BUSINESS:
+    WHO = "下面【我的生意】里写的这门生意"
+    ANGLE = "按【我的生意】里的客户、痛点和产品"
+    SOURCE = "brand_voice.md 【我的生意】"
+else:
+    _field = NICHE or "自媒体内容"
+    WHO = f"一个做「{_field}」业务的团队"
+    ANGLE = f"给{_field}领域"
+    SOURCE = f"NICHE={NICHE}" if NICHE else "默认(自媒体内容)"
+
 SYSTEM = (
-    f"你是爆款短视频拆解专家,服务一个做「{NICHE}」业务的团队(华人市场)。"
-    "给你一条竞对爆款的资料,输出精炼拆解,严格按以下四行格式,每行不超过60字,不要任何其他文字:\n"
+    f"你是爆款短视频拆解专家,服务{WHO}(华人市场)。"
+    + (f"\n\n【我的生意】(只用来想改编角度,不要在输出里复述)\n{BUSINESS}\n\n" if BUSINESS else "")
+    + "给你一条竞对爆款的资料,输出精炼拆解,严格按以下四行格式,每行不超过60字,不要任何其他文字:\n"
     "Hook类型: <如 反常识/痛点直击/悬念/数字承诺/身份共鸣/展示成果>\n"
     "结构: <A → B → C 形式概括>\n"
     "为什么火: <一句话>\n"
-    f"改编角度: <给{NICHE}领域的具体改编建议,一句话>"
+    f"改编角度: <{ANGLE}的具体改编建议,一句话>"
 )
 
 
@@ -148,7 +183,9 @@ def main():
         print("No ANTHROPIC_API_KEY or GEMINI_API_KEY — skipping (non-fatal).")
         print("到仓库 Settings → Secrets and variables → Actions 加 GEMINI_API_KEY(Google AI Studio 免费拿)。")
         return
-    print(f"[Provider] {provider} | [Niche] {NICHE}")
+    print(f"[Provider] {provider} | [Business] {SOURCE}")
+    if not BUSINESS:
+        print("仓库里没有带【我的生意】的 brand_voice.md,改编角度会比较笼统:做安装页第 6 步上传 brand_voice.md。")
 
     queue = fetch_pending()
     print(f"{len(queue)} posts pending breakdown")

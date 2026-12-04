@@ -86,12 +86,11 @@ Supabase 左下角 **Settings → API Keys**,复制三样(先放记事本):
 >
 > 可选第 6 个:`ANTHROPIC_API_KEY`(Claude 的 API key,付费)。设了就优先用 Claude,质量更好、不受免费额度限制;没设就用 Gemini。
 
-**再点 Variables 分页,New repository variable,加这 3 个:**
+**再点 Variables 分页,New repository variable,加这 2 个:**
 
 | Variable 名字 | 值(例) |
 |---|---|
 | `BRAND` | 你系统的名字,例:`Yoga Radar` |
-| `NICHE` | 你的领域,例:`瑜伽教练课程`(决定 AI 拆解方向) |
 | `SYNC_DAY` | 例:`每周一`(显示在网页页脚) |
 
 > 贴进网页输入框不会像终端那样贴烂,放心贴。
@@ -141,9 +140,9 @@ Supabase 左下角 **Settings → API Keys**,复制三样(先放记事本):
 
 之后每周新抓到的帖子会自动带上你语气的稿子,不用再管。以后想换语气就重复 1-4。
 
-> 💡 仓库里还没有 `brand_voice.md` 之前,AI 会按你 Variables 里的 `NICHE` 套一个通用人设写——稿子能用,但不像你,所以第一次务必做。
+> 💡 仓库里还没有 `brand_voice.md` 之前,AI 只会套一个通用人设写,AI 拆解的「改编角度」也很笼统——能用,但不像你,所以第一次务必做。
 > 💡 用的是第 4 步那把免费的 `GEMINI_API_KEY`;有 Claude key 的加 `ANTHROPIC_API_KEY` 会优先用 Claude,稿子更像人话。
-> 💡 `NICHE` 变量决定 AI 拆解的方向,`brand_voice.md` 决定「我的稿」的语气,两个都设了效果最好。
+> 💡 `brand_voice.md` 一个文件管两件事:【我的生意】决定 AI 拆解的「改编角度」,整份决定「我的稿」的语气。以前设过的 `NICHE` 变量可以留着,只在没有 `brand_voice.md` 时才用到。
 
 ## 卡住了
 

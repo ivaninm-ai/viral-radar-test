@@ -14,7 +14,7 @@ is missing (older schema) it explains the one-line fix and exits 0 so the
 Analyze → Deploy chain keeps running.
 
 Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, GEMINI_API_KEY | ANTHROPIC_API_KEY
-     NICHE (default: 自媒体内容), GEMINI_MODEL (gemini-2.5-flash),
+     NICHE (optional, default 自媒体内容; only used without brand_voice.md), GEMINI_MODEL (gemini-2.5-flash),
      POST_LIMIT (60), REWRITE_ALL (set to "1" to redo every post after
      changing brand_voice.md)
 """
@@ -29,7 +29,8 @@ import urllib.parse
 import urllib.request
 
 SUPABASE_URL = (os.environ.get("SUPABASE_URL") or "").rstrip("/")
-NICHE = os.environ.get("NICHE") or "自媒体内容"
+NICHE_SET = (os.environ.get("NICHE") or "").strip()
+NICHE = NICHE_SET or "自媒体内容"
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
 # Google 会陆续下线旧的免费档模型(gemini-2.0-flash 已经没了)。
 # 遇到 404 就自动换下一个,不用改代码;想指定就设 GEMINI_MODEL 变量。
@@ -74,7 +75,7 @@ def build_system():
         "3. 全程用【人设与规矩】的语气,红线一条都不能碰\n"
         "4. 长度、结构和结尾照【人设与规矩】里的要求;那里没写的话,约 30-60 秒口播,开头第一句就是强钩子,结尾一句软性行动指引\n"
         "5. 直接输出脚本正文本身,不要任何解释、标题、前后缀,不要写「以下是」或「脚本:」\n\n"
-        f"【人设与规矩】(所在领域:{NICHE})\n" + load_brand()
+        + "【人设与规矩】" + (f"(所在领域:{NICHE_SET})" if NICHE_SET else "") + "\n" + load_brand()
     )
 
 
