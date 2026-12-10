@@ -14,7 +14,7 @@ is missing (older schema) it explains the one-line fix and exits 0 so the
 Analyze → Deploy chain keeps running.
 
 Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, GEMINI_API_KEY | ANTHROPIC_API_KEY
-     NICHE (optional, default 自媒体内容; only used without brand_voice.md), GEMINI_MODEL (gemini-2.5-flash),
+     NICHE (optional, default 自媒体内容; only used without brand_voice.md), GEMINI_MODEL (gemini-3.5-flash-lite),
      POST_LIMIT (60), REWRITE_ALL (set to "1" to redo every post after
      changing brand_voice.md)
 """
@@ -31,10 +31,10 @@ import urllib.request
 SUPABASE_URL = (os.environ.get("SUPABASE_URL") or "").rstrip("/")
 NICHE_SET = (os.environ.get("NICHE") or "").strip()
 NICHE = NICHE_SET or "自媒体内容"
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
-# Google 会陆续下线旧的免费档模型(gemini-2.0-flash 已经没了)。
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
+# Google 会陆续下线旧的免费档模型(gemini-2.0-flash、gemini-2.5-flash 都已经没了)。
 # 遇到 404 就自动换下一个,不用改代码;想指定就设 GEMINI_MODEL 变量。
-GEMINI_FALLBACKS = ("gemini-2.5-flash", "gemini-3.5-flash-lite", "gemini-3.8-flash")
+GEMINI_FALLBACKS = ("gemini-3.5-flash-lite", "gemini-3.8-flash")
 _gemini_models = [GEMINI_MODEL] + [m for m in GEMINI_FALLBACKS if m != GEMINI_MODEL]
 CLAUDE_MODEL = os.environ.get("CLAUDE_MODEL", "claude-haiku-4-5-20251001")
 POST_LIMIT = int(os.environ.get("POST_LIMIT", "60"))

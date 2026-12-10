@@ -12,7 +12,7 @@ Anthropic API when ANTHROPIC_API_KEY is set. (GitHub Models was retired on
 2026-07-30 and is no longer supported.)
 
 Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, GEMINI_API_KEY | ANTHROPIC_API_KEY
-     GEMINI_MODEL (gemini-2.5-flash), POST_LIMIT (80)
+     GEMINI_MODEL (gemini-3.5-flash-lite), POST_LIMIT (80)
      NICHE (optional: only used when brand_voice.md has no 【我的生意】 section)
 
 Whose business the 改编角度 is written for comes from the 【我的生意】 section of
@@ -30,10 +30,10 @@ import urllib.request
 
 SUPABASE_URL = (os.environ.get("SUPABASE_URL") or "").rstrip("/")
 NICHE = (os.environ.get("NICHE") or "").strip()
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
-# Google 会陆续下线旧的免费档模型(gemini-2.0-flash 已经没了)。
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
+# Google 会陆续下线旧的免费档模型(gemini-2.0-flash、gemini-2.5-flash 都已经没了)。
 # 遇到 404 就自动换下一个,不用改代码;想指定就设 GEMINI_MODEL 变量。
-GEMINI_FALLBACKS = ("gemini-2.5-flash", "gemini-3.5-flash-lite", "gemini-3.8-flash")
+GEMINI_FALLBACKS = ("gemini-3.5-flash-lite", "gemini-3.8-flash")
 _gemini_models = [GEMINI_MODEL] + [m for m in GEMINI_FALLBACKS if m != GEMINI_MODEL]
 CLAUDE_MODEL = os.environ.get("CLAUDE_MODEL", "claude-haiku-4-5-20251001")
 POST_LIMIT = int(os.environ.get("POST_LIMIT", "80"))
@@ -88,7 +88,15 @@ def _request(url, method="GET", data=None, headers=None, timeout=120):
         hdrs.setdefault("Content-Type", "application/json")
     req = urllib.request.Request(url, data=body, headers=hdrs, method=method)
     with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return json.loads(resp.read())
+        status = getattr(resp, "status", None)
+        raw = resp.read()
+    # Supabase 存档(PATCH + return=minimal)回 204、没有内容:那是成功,不是错误
+    if not raw:
+        return {}
+    try:
+        return json.loads(raw)
+    except ValueError:
+        raise RuntimeError("HTTP %s non-JSON body: %r" % (status, raw[:300]))
 
 
 def sb(path, method="GET", data=None, prefer=None):
